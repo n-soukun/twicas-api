@@ -3,8 +3,9 @@ import { StatusCode } from "hono/utils/http-status";
 import { BaseWebHookReceiver } from "./base";
 
 export class TwiCasWebHookReceiver extends BaseWebHookReceiver {
-  handleRequest(c: Context) {
-    const response = this.receivePayload(c.req.json());
+  async handleRequest(c: Context) {
+    const data = await c.req.json();
+    const response = this.receivePayload(data);
     c.status(response.status as StatusCode);
     return c.body(response.body || "");
   }

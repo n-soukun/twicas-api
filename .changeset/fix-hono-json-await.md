@@ -1,0 +1,5 @@
+---
+"twicas-api": patch
+---
+
+Hono 用 WebHook レシーバーで `c.req.json()` の結果を await していなかったため、ペイロードを正しく受信できない不具合を修正しました。`handleRequest` は非同期関数になりました。
