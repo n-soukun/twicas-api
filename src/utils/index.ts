@@ -15,8 +15,11 @@ export function setSearchParams(
   const url = new URL(origUrl.toString());
   Object.entries(params ?? {}).forEach(([k, v]) => {
     if (v === undefined) return;
-    if (Array.isArray(v))
-      v.forEach((item) => url.searchParams.append(k, String(item)));
+    if (Array.isArray(v)) {
+      // 配列は `key[]=a&key[]=b` 形式で送る (TwitCasting API の仕様)
+      const arrayKey = k.endsWith("[]") ? k : `${k}[]`;
+      v.forEach((item) => url.searchParams.append(arrayKey, String(item)));
+    }
     else url.searchParams.append(k, String(v));
   });
   return url;

@@ -96,12 +96,13 @@ export async function removeWebHook(
   option: TwiCasAPIFetchOptions,
 ): Promise<TwiCasAPIEndpointFnReturn<RemoveWebHookResponse>> {
   const parsedParams = removeWebHookParamsSchema.parse(params);
-  const headers = new Headers(option.headers);
-  headers.set("Content-Type", "application/json");
-  const res = await fetch(`${option.baseUrl}/webhooks`, {
+  const url = setSearchParams(
+    new URL(`${option.baseUrl}/webhooks`),
+    parsedParams,
+  );
+  const res = await fetch(url.toString(), {
     method: "DELETE",
-    headers,
-    body: JSON.stringify(parsedParams),
+    headers: option.headers,
   });
   return formatResponse<RemoveWebHookResponse>(
     res,
