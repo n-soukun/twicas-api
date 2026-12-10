@@ -18,11 +18,6 @@ const exampleRegisterWebHookResponse = {
   added_events: ["livestart", "liveend"],
 };
 
-const exampleRemoveWebHookResponse = {
-  user_id: "7134775954",
-  deleted_events: ["livestart", "liveend"],
-};
-
 export const webhookHandlers = [
   http.get<never, never, GetWebHookListResponse>("*/webhooks", () => {
     return HttpResponse.json(exampleGetWebHookListResponse);
@@ -32,7 +27,22 @@ export const webhookHandlers = [
     return HttpResponse.json(exampleRegisterWebHookResponse);
   }),
 
-  http.delete<never, never, RemoveWebHookResponse>("*/webhooks", () => {
-    return HttpResponse.json(exampleRemoveWebHookResponse);
-  }),
+  http.delete<never, never, RemoveWebHookResponse>(
+    "*/webhooks",
+    ({ request }) => {
+      const url = new URL(request.url);
+      const userId = url.searchParams.get("user_id");
+      const events = url.searchParams.getAll("events[]");
+      if (!userId || events.length === 0) {
+        return HttpResponse.json(
+          { error: { code: 400, message: "Bad Request" } },
+          { status: 400 },
+        );
+      }
+      return HttpResponse.json({
+        user_id: userId,
+        deleted_events: events,
+      });
+    },
+  ),
 ];

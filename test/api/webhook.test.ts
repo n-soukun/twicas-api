@@ -31,10 +31,11 @@ describe("webhook API zod schema and params", () => {
 
   test("removeWebHook valid and invalid params", async () => {
     const res = await removeWebHook(
-      { user_id: "7134775954", events: ["livestart"] },
+      { user_id: "7134775954", events: ["livestart", "liveend"] },
       fetchOptions
     );
-    expect(res.data).toHaveProperty("user_id");
+    expect(res.data.user_id).toBe("7134775954");
+    expect(res.data.deleted_events).toEqual(["livestart", "liveend"]);
 
     await expect(() =>
       removeWebHook({ user_id: "7134775954" } as any, fetchOptions)

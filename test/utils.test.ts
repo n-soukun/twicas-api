@@ -1,5 +1,30 @@
 import { describe, expect, test } from "vitest";
-import { encodePathSegment, timingSafeEqualString } from "../src/utils";
+import {
+  encodePathSegment,
+  setSearchParams,
+  timingSafeEqualString,
+} from "../src/utils";
+
+describe("setSearchParams", () => {
+  const base = new URL("https://api.twitcasting.tv/webhooks");
+
+  test("スカラー値はそのまま、undefined は無視する", () => {
+    const url = setSearchParams(base, { user_id: "123", limit: 10, offset: undefined });
+    expect(url.search).toBe("?user_id=123&limit=10");
+  });
+
+  test("配列は key[] 形式に変換する", () => {
+    const url = setSearchParams(base, { events: ["livestart", "liveend"] });
+    expect(url.searchParams.getAll("events[]")).toEqual(["livestart", "liveend"]);
+    expect(url.searchParams.has("events")).toBe(false);
+  });
+
+  test("既に [] 付きのキーは二重に付与しない", () => {
+    const url = setSearchParams(base, { "events[]": ["livestart"] });
+    expect(url.searchParams.getAll("events[]")).toEqual(["livestart"]);
+    expect(url.searchParams.has("events[][]")).toBe(false);
+  });
+});
 
 describe("encodePathSegment", () => {
   test("通常の ID はそのまま", () => {
