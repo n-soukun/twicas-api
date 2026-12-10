@@ -1,5 +1,5 @@
 import z from "zod";
-import { movieScheme, userScheme } from "../common/schema";
+import { movieSchema, userSchema } from "../common/schema";
 import { TwiCasAPIFetchOptions } from ".";
 import { formatResponse, TwiCasAPIEndpointFnReturn } from "./common";
 import { setSearchParams } from "../utils";
@@ -8,36 +8,36 @@ import { setSearchParams } from "../utils";
 // https://apiv2-doc.twitcasting.tv/#search-users //
 // ---------------------------------------------- //
 
-const searchUsersParamsScheme = z.object({
+const searchUsersParamsSchema = z.object({
   words: z.string(),
   limit: z.number().min(1).max(50).optional(),
   lang: z.literal("ja"),
 });
-export type SearchUsersParams = z.infer<typeof searchUsersParamsScheme>;
+export type SearchUsersParams = z.infer<typeof searchUsersParamsSchema>;
 
-const searchUsersResponseScheme = z.looseObject({
-  users: z.array(userScheme),
+const searchUsersResponseSchema = z.looseObject({
+  users: z.array(userSchema),
 });
-export type SearchUsersResponse = z.infer<typeof searchUsersResponseScheme>;
+export type SearchUsersResponse = z.infer<typeof searchUsersResponseSchema>;
 
 export async function searchUsers(
   params: SearchUsersParams,
-  option: TwiCasAPIFetchOptions
+  option: TwiCasAPIFetchOptions,
 ): Promise<TwiCasAPIEndpointFnReturn<SearchUsersResponse>> {
-  const parsedParams = searchUsersParamsScheme.parse(params);
+  const parsedParams = searchUsersParamsSchema.parse(params);
   const url = setSearchParams(
     new URL(`${option.baseUrl}/search/users`),
-    parsedParams
+    parsedParams,
   );
   const res = await fetch(url.toString(), { headers: option.headers });
-  return formatResponse<SearchUsersResponse>(res, searchUsersResponseScheme);
+  return formatResponse<SearchUsersResponse>(res, searchUsersResponseSchema);
 }
 
 // ---- Search Live Movies ---------------------------- //
 // https://apiv2-doc.twitcasting.tv/#search-live-movies //
 // ---------------------------------------------------- //
 
-const searchLiveMoviesParamsScheme = z
+const searchLiveMoviesParamsSchema = z
   .object({
     limit: z.number().min(1).max(100).optional(),
     type: z.enum(["tag", "word", "category"]),
@@ -49,37 +49,37 @@ const searchLiveMoviesParamsScheme = z
       limit: z.number().min(1).max(100).optional(),
       type: z.enum(["new", "recommend"]),
       lang: z.literal("ja"),
-    })
+    }),
   );
 export type SearchLiveMoviesParams = z.infer<
-  typeof searchLiveMoviesParamsScheme
+  typeof searchLiveMoviesParamsSchema
 >;
 
-const searchLiveMoviesResponseScheme = z.looseObject({
+const searchLiveMoviesResponseSchema = z.looseObject({
   movies: z.array(
     z.object({
-      movie: movieScheme,
-      broadcaster: userScheme,
+      movie: movieSchema,
+      broadcaster: userSchema,
       tags: z.array(z.string()),
-    })
+    }),
   ),
 });
 export type SearchLiveMoviesResponse = z.infer<
-  typeof searchLiveMoviesResponseScheme
+  typeof searchLiveMoviesResponseSchema
 >;
 
 export async function searchLiveMovies(
   params: SearchLiveMoviesParams,
-  option: TwiCasAPIFetchOptions
+  option: TwiCasAPIFetchOptions,
 ): Promise<TwiCasAPIEndpointFnReturn<SearchLiveMoviesResponse>> {
-  const parsedParams = searchLiveMoviesParamsScheme.parse(params);
+  const parsedParams = searchLiveMoviesParamsSchema.parse(params);
   const url = setSearchParams(
     new URL(`${option.baseUrl}/search/lives`),
-    parsedParams
+    parsedParams,
   );
   const res = await fetch(url.toString(), { headers: option.headers });
   return formatResponse<SearchLiveMoviesResponse>(
     res,
-    searchLiveMoviesResponseScheme
+    searchLiveMoviesResponseSchema,
   );
 }

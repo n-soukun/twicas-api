@@ -1,5 +1,6 @@
 export type {
   User,
+  LiveSchedule,
   Movie,
   Comment,
   Gift,
@@ -7,5 +8,10 @@ export type {
   Category,
   SubCategory,
   WebHook,
-  WebhookPayload,
+  WebHookPayload,
+  KnownWebHookPayload,
+  UnknownWebHookPayload,
+  WebHookPayloadWithMovie,
+  WebHookPayloadWithLiveSchedule,
+  WebHookPayloadWithLiveScheduleId,
 } from "./schema";

@@ -1,5 +1,5 @@
 import z from "zod";
-import { categoryScheme } from "../common/schema";
+import { categorySchema } from "../common/schema";
 import { TwiCasAPIFetchOptions } from ".";
 import { formatResponse, TwiCasAPIEndpointFnReturn } from "./common";
 import { setSearchParams } from "../utils";
@@ -8,28 +8,28 @@ import { setSearchParams } from "../utils";
 // https://apiv2-doc.twitcasting.tv/#get-categories //
 // ------------------------------------------------ //
 
-const getCategoriesParamsScheme = z.object({
+const getCategoriesParamsSchema = z.object({
   lang: z.enum(["ja", "en"]),
 });
-export type GetCategoriesParams = z.infer<typeof getCategoriesParamsScheme>;
+export type GetCategoriesParams = z.infer<typeof getCategoriesParamsSchema>;
 
-const getCategoriesResponseScheme = z.looseObject({
-  categories: z.array(categoryScheme),
+const getCategoriesResponseSchema = z.looseObject({
+  categories: z.array(categorySchema),
 });
-export type GetCategoriesResponse = z.infer<typeof getCategoriesResponseScheme>;
+export type GetCategoriesResponse = z.infer<typeof getCategoriesResponseSchema>;
 
 export async function getCategories(
   params: GetCategoriesParams,
-  option: TwiCasAPIFetchOptions
+  option: TwiCasAPIFetchOptions,
 ): Promise<TwiCasAPIEndpointFnReturn<GetCategoriesResponse>> {
-  const parsedParams = getCategoriesParamsScheme.parse(params);
+  const parsedParams = getCategoriesParamsSchema.parse(params);
   const url = setSearchParams(
     new URL(`${option.baseUrl}/categories`),
-    parsedParams
+    parsedParams,
   );
   const res = await fetch(url.toString(), { headers: option.headers });
   return formatResponse<GetCategoriesResponse>(
     res,
-    getCategoriesResponseScheme
+    getCategoriesResponseSchema,
   );
 }

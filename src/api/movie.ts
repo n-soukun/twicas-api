@@ -1,63 +1,66 @@
 import z from "zod";
-import { movieScheme, userScheme } from "../common/schema";
+import { movieSchema, userSchema } from "../common/schema";
 import { TwiCasAPIFetchOptions } from ".";
 import { formatResponse, TwiCasAPIEndpointFnReturn } from "./common";
-import { setSearchParams } from "../utils";
+import { encodePathSegment, setSearchParams } from "../utils";
 
 // ---- Get Movie Info ---------------------------- //
 // https://apiv2-doc.twitcasting.tv/#get-movie-info //
 // ------------------------------------------------ //
 
-const getMovieInfoResponseScheme = z.looseObject({
-  movie: movieScheme,
-  broadcaster: userScheme,
+const getMovieInfoResponseSchema = z.looseObject({
+  movie: movieSchema,
+  broadcaster: userSchema,
   tags: z.array(z.string()),
 });
-export type GetMovieInfoResponse = z.infer<typeof getMovieInfoResponseScheme>;
+export type GetMovieInfoResponse = z.infer<typeof getMovieInfoResponseSchema>;
 
 export async function getMovieInfo(
   movieId: string,
-  option: TwiCasAPIFetchOptions
+  option: TwiCasAPIFetchOptions,
 ): Promise<TwiCasAPIEndpointFnReturn<GetMovieInfoResponse>> {
-  const res = await fetch(`${option.baseUrl}/movies/${movieId}`, {
-    headers: option.headers,
-  });
-  return formatResponse<GetMovieInfoResponse>(res, getMovieInfoResponseScheme);
+  const res = await fetch(
+    `${option.baseUrl}/movies/${encodePathSegment(movieId)}`,
+    {
+      headers: option.headers,
+    },
+  );
+  return formatResponse<GetMovieInfoResponse>(res, getMovieInfoResponseSchema);
 }
 
 // ---- Get Movies by User ---------------------------- //
 // https://apiv2-doc.twitcasting.tv/#get-movies-by-user //
 // ---------------------------------------------------- //
 
-const getMoviesByUserParamsScheme = z.object({
+const getMoviesByUserParamsSchema = z.object({
   offset: z.number().min(0).max(1000).optional(),
   limit: z.number().min(1).max(50).optional(),
   slice_id: z.string().optional(),
 });
-export type GetMoviesByUserParams = z.infer<typeof getMoviesByUserParamsScheme>;
+export type GetMoviesByUserParams = z.infer<typeof getMoviesByUserParamsSchema>;
 
-const getMoviesByUserResponseScheme = z.looseObject({
+const getMoviesByUserResponseSchema = z.looseObject({
   total_count: z.number(),
-  movies: z.array(movieScheme),
+  movies: z.array(movieSchema),
 });
 export type GetMoviesByUserResponse = z.infer<
-  typeof getMoviesByUserResponseScheme
+  typeof getMoviesByUserResponseSchema
 >;
 
 export async function getMoviesByUser(
   userId: string,
   params: GetMoviesByUserParams,
-  option: TwiCasAPIFetchOptions
+  option: TwiCasAPIFetchOptions,
 ): Promise<TwiCasAPIEndpointFnReturn<GetMoviesByUserResponse>> {
-  const parsedParams = getMoviesByUserParamsScheme.parse(params);
+  const parsedParams = getMoviesByUserParamsSchema.parse(params);
   const url = setSearchParams(
-    new URL(`${option.baseUrl}/users/${userId}/movies`),
-    parsedParams
+    new URL(`${option.baseUrl}/users/${encodePathSegment(userId)}/movies`),
+    parsedParams,
   );
   const res = await fetch(url.toString(), { headers: option.headers });
   return formatResponse<GetMoviesByUserResponse>(
     res,
-    getMoviesByUserResponseScheme
+    getMoviesByUserResponseSchema,
   );
 }
 
@@ -65,25 +68,28 @@ export async function getMoviesByUser(
 // https://apiv2-doc.twitcasting.tv/#get-current-live //
 // -------------------------------------------------- //
 
-const getCurrentLiveResponseScheme = z.looseObject({
-  movie: movieScheme,
-  broadcaster: userScheme,
+const getCurrentLiveResponseSchema = z.looseObject({
+  movie: movieSchema,
+  broadcaster: userSchema,
   tags: z.array(z.string()),
 });
 export type GetCurrentLiveResponse = z.infer<
-  typeof getCurrentLiveResponseScheme
+  typeof getCurrentLiveResponseSchema
 >;
 
 export async function getCurrentLive(
   userId: string,
-  option: TwiCasAPIFetchOptions
+  option: TwiCasAPIFetchOptions,
 ): Promise<TwiCasAPIEndpointFnReturn<GetCurrentLiveResponse>> {
-  const res = await fetch(`${option.baseUrl}/users/${userId}/current_live`, {
-    headers: option.headers,
-  });
+  const res = await fetch(
+    `${option.baseUrl}/users/${encodePathSegment(userId)}/current_live`,
+    {
+      headers: option.headers,
+    },
+  );
   return formatResponse<GetCurrentLiveResponse>(
     res,
-    getCurrentLiveResponseScheme
+    getCurrentLiveResponseSchema,
   );
 }
 
@@ -91,26 +97,26 @@ export async function getCurrentLive(
 // https://apiv2-doc.twitcasting.tv/#set-current-live-subtitle //
 // ----------------------------------------------------------- //
 
-const setCurrentLiveSubtitleParamsScheme = z.object({
+const setCurrentLiveSubtitleParamsSchema = z.object({
   subtitle: z.string().min(1).max(34),
 });
 export type SetCurrentLiveSubtitleParams = z.infer<
-  typeof setCurrentLiveSubtitleParamsScheme
+  typeof setCurrentLiveSubtitleParamsSchema
 >;
 
-const setCurrentLiveSubtitleResponseScheme = z.looseObject({
+const setCurrentLiveSubtitleResponseSchema = z.looseObject({
   movie_id: z.string(),
   subtitle: z.string(),
 });
 export type SetCurrentLiveSubtitleResponse = z.infer<
-  typeof setCurrentLiveSubtitleResponseScheme
+  typeof setCurrentLiveSubtitleResponseSchema
 >;
 
 export async function setCurrentLiveSubtitle(
   params: SetCurrentLiveSubtitleParams,
-  option: TwiCasAPIFetchOptions
+  option: TwiCasAPIFetchOptions,
 ): Promise<TwiCasAPIEndpointFnReturn<SetCurrentLiveSubtitleResponse>> {
-  const parsedParams = setCurrentLiveSubtitleParamsScheme.parse(params);
+  const parsedParams = setCurrentLiveSubtitleParamsSchema.parse(params);
   const headers = new Headers(option.headers);
   headers.set("Content-Type", "application/json");
   const res = await fetch(`${option.baseUrl}/movies/subtitle`, {
@@ -120,7 +126,7 @@ export async function setCurrentLiveSubtitle(
   });
   return formatResponse<SetCurrentLiveSubtitleResponse>(
     res,
-    setCurrentLiveSubtitleResponseScheme
+    setCurrentLiveSubtitleResponseSchema,
   );
 }
 
@@ -128,16 +134,16 @@ export async function setCurrentLiveSubtitle(
 // https://apiv2-doc.twitcasting.tv/#unset-current-live-subtitle //
 // ------------------------------------------------------------- //
 
-const unsetCurrentLiveSubtitleResponseScheme = z.looseObject({
+const unsetCurrentLiveSubtitleResponseSchema = z.looseObject({
   movie_id: z.string(),
   subtitle: z.null(),
 });
 export type UnsetCurrentLiveSubtitleResponse = z.infer<
-  typeof unsetCurrentLiveSubtitleResponseScheme
+  typeof unsetCurrentLiveSubtitleResponseSchema
 >;
 
 export async function unsetCurrentLiveSubtitle(
-  option: TwiCasAPIFetchOptions
+  option: TwiCasAPIFetchOptions,
 ): Promise<TwiCasAPIEndpointFnReturn<UnsetCurrentLiveSubtitleResponse>> {
   const res = await fetch(`${option.baseUrl}/movies/subtitle`, {
     method: "DELETE",
@@ -145,7 +151,7 @@ export async function unsetCurrentLiveSubtitle(
   });
   return formatResponse<UnsetCurrentLiveSubtitleResponse>(
     res,
-    unsetCurrentLiveSubtitleResponseScheme
+    unsetCurrentLiveSubtitleResponseSchema,
   );
 }
 
@@ -153,7 +159,7 @@ export async function unsetCurrentLiveSubtitle(
 // https://apiv2-doc.twitcasting.tv/#set-current-live-hashtag //
 // ---------------------------------------------------------- //
 
-const setCurrentLiveHashtagParamsScheme = z.object({
+const setCurrentLiveHashtagParamsSchema = z.object({
   hashtag: z
     .string()
     .min(1)
@@ -163,22 +169,22 @@ const setCurrentLiveHashtagParamsScheme = z.object({
     }),
 });
 export type SetCurrentLiveHashtagParams = z.infer<
-  typeof setCurrentLiveHashtagParamsScheme
+  typeof setCurrentLiveHashtagParamsSchema
 >;
 
-const setCurrentLiveHashtagResponseScheme = z.looseObject({
+const setCurrentLiveHashtagResponseSchema = z.looseObject({
   movie_id: z.string(),
   hashtag: z.string(),
 });
 export type SetCurrentLiveHashtagResponse = z.infer<
-  typeof setCurrentLiveHashtagResponseScheme
+  typeof setCurrentLiveHashtagResponseSchema
 >;
 
 export async function setCurrentLiveHashtag(
   params: SetCurrentLiveHashtagParams,
-  option: TwiCasAPIFetchOptions
+  option: TwiCasAPIFetchOptions,
 ): Promise<TwiCasAPIEndpointFnReturn<SetCurrentLiveHashtagResponse>> {
-  const parsedParams = setCurrentLiveHashtagParamsScheme.parse(params);
+  const parsedParams = setCurrentLiveHashtagParamsSchema.parse(params);
   const headers = new Headers(option.headers);
   headers.set("Content-Type", "application/json");
   const res = await fetch(`${option.baseUrl}/movies/hashtag`, {
@@ -188,7 +194,7 @@ export async function setCurrentLiveHashtag(
   });
   return formatResponse<SetCurrentLiveHashtagResponse>(
     res,
-    setCurrentLiveHashtagResponseScheme
+    setCurrentLiveHashtagResponseSchema,
   );
 }
 
@@ -196,16 +202,16 @@ export async function setCurrentLiveHashtag(
 // https://apiv2-doc.twitcasting.tv/#unset-current-live-hashtag //
 // ------------------------------------------------------------ //
 
-const unsetCurrentLiveHashtagResponseScheme = z.looseObject({
+const unsetCurrentLiveHashtagResponseSchema = z.looseObject({
   movie_id: z.string(),
   hashtag: z.null(),
 });
 export type UnsetCurrentLiveHashtagResponse = z.infer<
-  typeof unsetCurrentLiveHashtagResponseScheme
+  typeof unsetCurrentLiveHashtagResponseSchema
 >;
 
 export async function unsetCurrentLiveHashtag(
-  option: TwiCasAPIFetchOptions
+  option: TwiCasAPIFetchOptions,
 ): Promise<TwiCasAPIEndpointFnReturn<UnsetCurrentLiveHashtagResponse>> {
   const res = await fetch(`${option.baseUrl}/movies/hashtag`, {
     method: "DELETE",
@@ -213,6 +219,6 @@ export async function unsetCurrentLiveHashtag(
   });
   return formatResponse<UnsetCurrentLiveHashtagResponse>(
     res,
-    unsetCurrentLiveHashtagResponseScheme
+    unsetCurrentLiveHashtagResponseSchema,
   );
 }

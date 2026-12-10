@@ -4,6 +4,10 @@ import {
   getLiveThumbnailImage,
 } from "./live-thumbnail";
 import {
+  getUpcomingLiveSchedules,
+  GetUpcomingLiveSchedulesParams,
+} from "./live-schedule";
+import {
   getMovieInfo,
   getMoviesByUser,
   getCurrentLive,
@@ -69,10 +73,16 @@ export interface TwiCasAPIFetchOptions {
  *
  * - `accessToken` を指定した場合、ユーザ単位での認証となります。
  * - `clientId` と `clientSecret` を指定した場合、アプリケーション単位での認証となります。
+ *
+ * `clientSecret` やアクセストークンは秘密情報です。ブラウザなど利用者の手元で動くコードには含めず、
+ * サーバー側でのみ使用してください。
  */
 export type TwiCasClientOptions = {
   /**
    * gzip を指定可能です。レスポンスのサイズが一定以上の場合のみ圧縮を行います。
+   *
+   * Node.js の fetch は圧縮の要求と解凍を自動で行い、ブラウザでは `Accept-Encoding` ヘッダーを
+   * 設定できないため、通常は指定する必要はありません。
    */
   encoding?: "gzip";
 } & (
@@ -86,19 +96,29 @@ export type TwiCasClientOptions = {
 );
 
 export class TwiCasClient {
-  baseUrl: string = "https://apiv2.twitcasting.tv";
   private _fetchOptions: TwiCasAPIFetchOptions;
+
+  /** API のベース URL。変更すると以降のリクエストに反映されます。 */
+  get baseUrl(): string {
+    return this._fetchOptions.baseUrl;
+  }
+  set baseUrl(value: string) {
+    this._fetchOptions.baseUrl = value.replace(/\/+$/, "");
+  }
 
   constructor(options: TwiCasClientOptions) {
     let authorization;
     if ("accessToken" in options) {
+      if (!options.accessToken) {
+        throw new Error("accessToken must be a non-empty string");
+      }
       authorization = `Bearer ${options.accessToken}`;
     } else if (options.clientId && options.clientSecret) {
       const token = toBase64(`${options.clientId}:${options.clientSecret}`);
       authorization = `Basic ${token}`;
     } else {
       throw new Error(
-        "Either accessToken or clientId and clientSecret must be provided"
+        "Either accessToken or clientId and clientSecret must be provided",
       );
     }
 
@@ -111,7 +131,7 @@ export class TwiCasClient {
     }
     this._fetchOptions = {
       headers,
-      baseUrl: this.baseUrl,
+      baseUrl: "https://apiv2.twitcasting.tv",
     };
   }
 
@@ -156,8 +176,20 @@ export class TwiCasClient {
     // このエンドポイントはレートリミットなし
     return {
       data: res.body,
-      rowResponse: res,
+      rawResponse: res,
     };
+  }
+
+  /**
+   * ユーザの直近ライブスケジュールを取得する。ライブスケジュールはハイライトの配信予定とコミュニティ投稿のライブ予告を含みます。
+   *
+   * https://apiv2-doc.twitcasting.tv/#get-upcoming-live-schedules
+   */
+  async getUpcomingLiveSchedules(
+    userId: string,
+    params: GetUpcomingLiveSchedulesParams = {},
+  ) {
+    return getUpcomingLiveSchedules(userId, params, this._fetchOptions);
   }
 
   /**
@@ -269,12 +301,14 @@ export class TwiCasClient {
    * ユーザーが、ある別のユーザのサポーターであるかの状態を取得する。
    *
    * https://apiv2-doc.twitcasting.tv/#get-supporting-status
+   * @param userId サポーターかどうかを調べるユーザの`id`または`screen_id`
+   * @param targetUserId サポートされている側のユーザの`id`または`screen_id`
    */
-  async getSupportingStatus(userId: string) {
+  async getSupportingStatus(userId: string, targetUserId: string) {
     return getSupportingStatus(
       userId,
-      { target_user_id: userId },
-      this._fetchOptions
+      { target_user_id: targetUserId },
+      this._fetchOptions,
     );
   }
 
@@ -304,7 +338,7 @@ export class TwiCasClient {
    */
   async getSupportingList(
     userId: string,
-    params: GetSupportingListParams = {}
+    params: GetSupportingListParams = {},
   ) {
     return getSupportingList(userId, params, this._fetchOptions);
   }
@@ -390,6 +424,7 @@ export class TwiCasClient {
 // exports
 export type * from "./user";
 export type * from "./live-thumbnail";
+export type * from "./live-schedule";
 export type * from "./movie";
 export type * from "./comment";
 export type * from "./gift";

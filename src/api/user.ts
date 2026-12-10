@@ -1,58 +1,62 @@
 import z from "zod";
-import { userScheme } from "../common/schema";
+import { userSchema } from "../common/schema";
 import { TwiCasAPIFetchOptions } from ".";
 import { formatResponse, TwiCasAPIEndpointFnReturn } from "./common";
+import { encodePathSegment } from "../utils";
 
 // ---- Get User Info ---------------------------- //
 // https://apiv2-doc.twitcasting.tv/#get-user-info //
 // ----------------------------------------------- //
 
-const getUserInfoResponseScheme = z.looseObject({
-  user: userScheme,
+const getUserInfoResponseSchema = z.looseObject({
+  user: userSchema,
   supporter_count: z.number(),
   supporting_count: z.number(),
 });
-export type GetUserInfoResponse = z.infer<typeof getUserInfoResponseScheme>;
+export type GetUserInfoResponse = z.infer<typeof getUserInfoResponseSchema>;
 
 export async function getUserInfo(
   userId: string,
-  option: TwiCasAPIFetchOptions
+  option: TwiCasAPIFetchOptions,
 ): Promise<TwiCasAPIEndpointFnReturn<GetUserInfoResponse>> {
-  const res = await fetch(`${option.baseUrl}/users/${userId}`, {
-    headers: option.headers,
-  });
-  return formatResponse<GetUserInfoResponse>(res, getUserInfoResponseScheme);
+  const res = await fetch(
+    `${option.baseUrl}/users/${encodePathSegment(userId)}`,
+    {
+      headers: option.headers,
+    },
+  );
+  return formatResponse<GetUserInfoResponse>(res, getUserInfoResponseSchema);
 }
 
 // ---- Verify Credentials ---------------------------- //
 // https://apiv2-doc.twitcasting.tv/#verify-credentials //
 // ---------------------------------------------------- //
 
-const appScheme = z.looseObject({
+const appSchema = z.looseObject({
   client_id: z.string(),
   name: z.string(),
   owner_user_id: z.string(),
 });
-export type App = z.infer<typeof appScheme>;
+export type App = z.infer<typeof appSchema>;
 
-const verifyCredentialsResponseScheme = z.looseObject({
-  app: appScheme,
-  user: userScheme,
+const verifyCredentialsResponseSchema = z.looseObject({
+  app: appSchema,
+  user: userSchema,
   supporter_count: z.number(),
   supporting_count: z.number(),
 });
 export type VerifyCredentialsResponse = z.infer<
-  typeof verifyCredentialsResponseScheme
+  typeof verifyCredentialsResponseSchema
 >;
 
 export async function verifyCredentials(
-  option: TwiCasAPIFetchOptions
+  option: TwiCasAPIFetchOptions,
 ): Promise<TwiCasAPIEndpointFnReturn<VerifyCredentialsResponse>> {
   const res = await fetch(`${option.baseUrl}/verify_credentials`, {
     headers: option.headers,
   });
   return formatResponse<VerifyCredentialsResponse>(
     res,
-    verifyCredentialsResponseScheme
+    verifyCredentialsResponseSchema,
   );
 }

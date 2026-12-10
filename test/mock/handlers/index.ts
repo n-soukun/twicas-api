@@ -7,6 +7,7 @@ import { categoryHandlers } from "./category";
 import { searchHandlers } from "./search";
 import { webhookHandlers } from "./webhook";
 import { broadcastingHandlers } from "./broadcasting";
+import { liveScheduleHandlers } from "./live-schedule";
 
 export const handlers = [
   ...userHandlers,
@@ -18,4 +19,5 @@ export const handlers = [
   ...searchHandlers,
   ...webhookHandlers,
   ...broadcastingHandlers,
+  ...liveScheduleHandlers,
 ];

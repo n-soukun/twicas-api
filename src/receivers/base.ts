@@ -1,27 +1,80 @@
 import { Emitter } from "strict-event-emitter";
 
-import { WebhookPayload, webhookPayloadScheme } from "../common/schema";
+import {
+  KnownWebHookPayload,
+  UnknownWebHookPayload,
+  knownWebHookPayloadSchema,
+  webHookPayloadSchema,
+} from "../common/schema";
+import { timingSafeEqualString } from "../utils";
+
+export enum ReceivedEventType {
+  known = "known",
+  unknown = "unknown",
+}
+
+export type ReceivedEventData =
+  | {
+      type: ReceivedEventType.known;
+      payload: KnownWebHookPayload;
+    }
+  | {
+      type: ReceivedEventType.unknown;
+      payload: UnknownWebHookPayload;
+    };
 
 export type EventSubEvents = {
-  received: [data: WebhookPayload];
+  received: [data: ReceivedEventData];
+  error: [error: unknown];
 };
 
+export type WebHookReceiverResult =
+  | { status: 204; body: null }
+  | { status: 400 | 403; body: string };
+
 export class BaseWebHookReceiver extends Emitter<EventSubEvents> {
-  private _signature: string;
+  private readonly _signature: string;
+
   constructor(signature: string) {
     super();
+    if (typeof signature !== "string" || signature === "") {
+      throw new TypeError("WebHook signature must be a non-empty string");
+    }
     this._signature = signature;
   }
 
-  protected receivePayload(payload: unknown): Response {
-    const parsed = webhookPayloadScheme.safeParse(payload);
+  protected receivePayload(payload: unknown): WebHookReceiverResult {
+    if (typeof payload !== "object" || payload === null) {
+      return { status: 400, body: "Bad Request" };
+    }
+    const parsed = webHookPayloadSchema.safeParse(payload);
     if (!parsed.success) {
-      return new Response("Forbidden", { status: 403 });
+      return { status: 403, body: "Forbidden" };
     }
-    if (parsed.data.signature !== this._signature) {
-      return new Response("Forbidden", { status: 403 });
+    if (!timingSafeEqualString(parsed.data.signature, this._signature)) {
+      return { status: 403, body: "Forbidden" };
     }
-    this.emit("received", parsed.data);
-    return new Response(undefined, { status: 204 });
+
+    try {
+      const knownPayload = knownWebHookPayloadSchema.safeParse(parsed.data);
+      if (knownPayload.success) {
+        this.emit("received", {
+          type: ReceivedEventType.known,
+          payload: knownPayload.data,
+        });
+      } else {
+        this.emit("received", {
+          type: ReceivedEventType.unknown,
+          payload: parsed.data,
+        });
+      }
+    } catch (error) {
+      if (this.listenerCount("error") > 0) {
+        this.emit("error", error);
+      } else {
+        console.error(error);
+      }
+    }
+    return { status: 204, body: null };
   }
 }
