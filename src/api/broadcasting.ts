@@ -6,18 +6,18 @@ import { formatResponse, TwiCasAPIEndpointFnReturn } from "./common";
 // https://apiv2-doc.twitcasting.tv/#get-rtmp-url //
 // ---------------------------------------------- //
 
-const getRTMPUrlResponseScheme = z.looseObject({
+const getRTMPUrlResponseSchema = z.looseObject({
   enabled: z.boolean(),
   url: z.string().nullish(),
   stream_key: z.string().nullish(),
 });
-export type GetRTMPUrlResponse = z.infer<typeof getRTMPUrlResponseScheme>;
+export type GetRTMPUrlResponse = z.infer<typeof getRTMPUrlResponseSchema>;
 
 export async function getRTMPUrl(
-  option: TwiCasAPIFetchOptions
+  option: TwiCasAPIFetchOptions,
 ): Promise<TwiCasAPIEndpointFnReturn<GetRTMPUrlResponse>> {
   const res = await fetch(`${option.baseUrl}/rtmp_url`, {
     headers: option.headers,
   });
-  return formatResponse<GetRTMPUrlResponse>(res, getRTMPUrlResponseScheme);
+  return formatResponse<GetRTMPUrlResponse>(res, getRTMPUrlResponseSchema);
 }

@@ -1,5 +1,5 @@
 import z from "zod";
-import { webHookScheme } from "../common/schema";
+import { webHookSchema } from "../common/schema";
 import { TwiCasAPIFetchOptions } from ".";
 import { formatResponse, TwiCasAPIEndpointFnReturn } from "./common";
 import { setSearchParams } from "../utils";
@@ -8,34 +8,34 @@ import { setSearchParams } from "../utils";
 // https://apiv2-doc.twitcasting.tv/#get-webhook-list //
 // -------------------------------------------------- //
 
-const getWebHookListParamsScheme = z.object({
+const getWebHookListParamsSchema = z.object({
   limit: z.number().min(1).max(50).optional(),
   offset: z.number().min(0).optional(),
   user_id: z.string().optional(),
 });
-export type GetWebHookListParams = z.infer<typeof getWebHookListParamsScheme>;
+export type GetWebHookListParams = z.infer<typeof getWebHookListParamsSchema>;
 
-const getWebHookListResponseScheme = z.looseObject({
+const getWebHookListResponseSchema = z.looseObject({
   all_count: z.number(),
-  webhooks: z.array(webHookScheme),
+  webhooks: z.array(webHookSchema),
 });
 export type GetWebHookListResponse = z.infer<
-  typeof getWebHookListResponseScheme
+  typeof getWebHookListResponseSchema
 >;
 
 export async function getWebHookList(
   params: GetWebHookListParams,
-  option: TwiCasAPIFetchOptions
+  option: TwiCasAPIFetchOptions,
 ): Promise<TwiCasAPIEndpointFnReturn<GetWebHookListResponse>> {
-  const parsedParams = getWebHookListParamsScheme.parse(params);
+  const parsedParams = getWebHookListParamsSchema.parse(params);
   const url = setSearchParams(
     new URL(`${option.baseUrl}/webhooks`),
-    parsedParams
+    parsedParams,
   );
   const res = await fetch(url.toString(), { headers: option.headers });
   return formatResponse<GetWebHookListResponse>(
     res,
-    getWebHookListResponseScheme
+    getWebHookListResponseSchema,
   );
 }
 
@@ -43,25 +43,25 @@ export async function getWebHookList(
 // https://apiv2-doc.twitcasting.tv/#register-webhook //
 // -------------------------------------------------- //
 
-const registerWebHookParamsScheme = z.object({
+const registerWebHookParamsSchema = z.object({
   user_id: z.string(),
   events: z.array(z.string()),
 });
-export type RegisterWebHookParams = z.infer<typeof registerWebHookParamsScheme>;
+export type RegisterWebHookParams = z.infer<typeof registerWebHookParamsSchema>;
 
-const registerWebHookResponseScheme = z.looseObject({
+const registerWebHookResponseSchema = z.looseObject({
   user_id: z.string(),
   added_events: z.array(z.string()),
 });
 export type RegisterWebHookResponse = z.infer<
-  typeof registerWebHookResponseScheme
+  typeof registerWebHookResponseSchema
 >;
 
 export async function registerWebHook(
   params: RegisterWebHookParams,
-  option: TwiCasAPIFetchOptions
+  option: TwiCasAPIFetchOptions,
 ): Promise<TwiCasAPIEndpointFnReturn<RegisterWebHookResponse>> {
-  const parsedParams = registerWebHookParamsScheme.parse(params);
+  const parsedParams = registerWebHookParamsSchema.parse(params);
   const headers = new Headers(option.headers);
   headers.set("Content-Type", "application/json");
   const res = await fetch(`${option.baseUrl}/webhooks`, {
@@ -71,7 +71,7 @@ export async function registerWebHook(
   });
   return formatResponse<RegisterWebHookResponse>(
     res,
-    registerWebHookResponseScheme
+    registerWebHookResponseSchema,
   );
 }
 
@@ -79,23 +79,23 @@ export async function registerWebHook(
 // https://apiv2-doc.twitcasting.tv/#remove-webhook //
 // ------------------------------------------------ //
 
-const removeWebHookParamsScheme = z.object({
+const removeWebHookParamsSchema = z.object({
   user_id: z.string(),
   events: z.array(z.string()),
 });
-export type RemoveWebHookParams = z.infer<typeof removeWebHookParamsScheme>;
+export type RemoveWebHookParams = z.infer<typeof removeWebHookParamsSchema>;
 
-const removeWebHookResponseScheme = z.looseObject({
+const removeWebHookResponseSchema = z.looseObject({
   user_id: z.string(),
   deleted_events: z.array(z.string()),
 });
-export type RemoveWebHookResponse = z.infer<typeof removeWebHookResponseScheme>;
+export type RemoveWebHookResponse = z.infer<typeof removeWebHookResponseSchema>;
 
 export async function removeWebHook(
   params: RemoveWebHookParams,
-  option: TwiCasAPIFetchOptions
+  option: TwiCasAPIFetchOptions,
 ): Promise<TwiCasAPIEndpointFnReturn<RemoveWebHookResponse>> {
-  const parsedParams = removeWebHookParamsScheme.parse(params);
+  const parsedParams = removeWebHookParamsSchema.parse(params);
   const headers = new Headers(option.headers);
   headers.set("Content-Type", "application/json");
   const res = await fetch(`${option.baseUrl}/webhooks`, {
@@ -105,6 +105,6 @@ export async function removeWebHook(
   });
   return formatResponse<RemoveWebHookResponse>(
     res,
-    removeWebHookResponseScheme
+    removeWebHookResponseSchema,
   );
 }
